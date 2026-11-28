@@ -342,7 +342,7 @@ void iVST_StringDestroy(VST_String string) {
 
 void iVST_StringsDestroy(VST_String first, ...) {
   va_list strings;
-
+  
   va_start(strings, first);
 
   VST_String current = first;

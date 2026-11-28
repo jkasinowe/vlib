@@ -36,11 +36,15 @@ test_vsys: tests/vsys_test.c test_build
 test_vfs: tests/vfs_test.c test_build
 	cc tests/vfs_test.c $(EFLAGS) $(MODE) -I./include -lm -o $(TEST_BUILD)vfs_test -lSDL3 -lvolk
 
+test_vcalc: tests/vcalc_test.c test_build
+	cc tests/vcalc_test.c $(EFLAGS) $(MODE) -I./include -lm -o $(TEST_BUILD)vcalc_test -lSDL3 -lvolk
 
-tests: test_vmem test_vmath test_vmesh test_vvox test_vshape test_vstruct
+
+tests: test_vmem test_vmath test_vmesh test_vvox test_vshape test_vstruct test_vcalc
 	$(TEST_BUILD)vmem_test
 	$(TEST_BUILD)vmath_test
 	$(TEST_BUILD)vmesh_test
 	$(TEST_BUILD)vvox_test
 	$(TEST_BUILD)vshape_test
 	$(TEST_BUILD)vstruct_test
+	$(TEST_BUILD)vcalc_test
