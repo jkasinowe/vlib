@@ -1,9 +1,12 @@
-#define VLOG_LOG
 #define VLIB_IMPLEMENTATION
+#include "../include/vmem.h"
+#define VLOG_LOG
 #include "../include/vcalc.h"
 
 
 int main() {
+  VMEM_Allocator allocator = VMEM_AllocatorCreate(0);
+  VCALC_AllocatorSet(allocator);  
   VCALC_Matrix a1, a2, b, sq, a1T;
   a1 = VCALC_MatrixZeros(.x = 3, .y = 3);
   a2 = VCALC_MatrixDuplicate(a1);
@@ -36,5 +39,6 @@ int main() {
   
   VCALC_MatricesPrint(stdout, small, big);
 
-  VCALC_MatricesDestroy(a1, a2, b, sq, a1T, small, big);  
+  VCALC_MatricesDestroy(a1, a2, b, sq, a1T, small, big);
+  VMEM_AllocatorDestroy(allocator);
 }  

@@ -14,6 +14,7 @@ struct VCALC_MatrixPosition {
   u32 z;
   u32 w;
 };
+void VCALC_AllocatorSet(VMEM_Allocator allocator);
 
 VCALC_Matrix iVCALC_MatrixCreate(struct VCALC_MatrixPosition pos, f64 value);
 
@@ -93,6 +94,8 @@ struct VCALC_Matrix_t {
   f64 *values;
 };
 
+VMEM_Allocator MatrixAllocator = NULL;
+
 void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix, bool multiline) {
   if (matrix->size[2] != 1 || matrix->size[3] != 1)
     fputs("Matrix has >2 dimensions", file);
@@ -131,9 +134,9 @@ VCALC_Matrix iVCALC_MatrixCreate(struct VCALC_MatrixPosition size, f64 value) {
   length *= size.w ? size.w : 1;
 
   VCALC_Matrix matrix =
-      (VCALC_Matrix)VMEM_Allocate(sizeof(struct VCALC_Matrix_t), NULL);
+      (VCALC_Matrix)VMEM_Allocate(sizeof(struct VCALC_Matrix_t), MatrixAllocator);
 
-  matrix->values = (f64 *)VMEM_Allocate(length * sizeof(f64), NULL);
+  matrix->values = (f64 *)VMEM_Allocate(length * sizeof(f64), MatrixAllocator);
 
   if (value) {
     for (usize i = 0; i < length; i++) {
@@ -227,6 +230,7 @@ usize VCALC_MatrixLength(VCALC_Matrix matrix) {
 }
 
 void iVCALC_MatrixDestroy(VCALC_Matrix matrix) {
+  if (MatrixAllocator) return;
   free(matrix->values);
   free(matrix);
 }
@@ -337,6 +341,10 @@ void iVCALC_MatrixSizeChange(VCALC_Matrix matrix,
 
   VCALC_MatrixMove(matrix, new);
 }
+
+void VCALC_AllocatorSet(VMEM_Allocator allocator) {
+  MatrixAllocator = allocator;
+}  
 
 #endif
 #endif
