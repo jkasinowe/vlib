@@ -28,6 +28,8 @@ VCALC_Matrix iVCALC_MatrixCreate(struct VCALC_MatrixPosition pos, f64 value);
 #define VCALC_MatrixSquareCreate(size)                                         \
   iVCALC_MatrixCreate((struct VCALC_MatrixPosition){.x = size, .y = size}, 0)
 
+VCALC_Matrix VCALC_MatrixFromNumber(double number);
+
 VCALC_Matrix VCALC_MatrixDuplicate(VCALC_Matrix from);
 
 bool iVCALC_MatrixPositionValid(VCALC_Matrix matrix,
@@ -269,6 +271,12 @@ VCALC_Matrix VCALC_MatrixTransposed(VCALC_Matrix matrix) {
     }  
   }    
   return result;
+}
+
+VCALC_Matrix VCALC_MatrixFromNumber(double number) {
+  VCALC_Matrix matrix = VCALC_MatrixSquareCreate(1);
+  VCALC_MatrixValueSet(matrix, number);
+  return matrix;
 }  
 
 #endif
