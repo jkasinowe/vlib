@@ -252,7 +252,7 @@ void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
    (array)[iVST_ListHeaderGet(array)->count++])
 
 #define VST_ListPop(array)                                                     \
-  (VST_ListLength(array) > 0 ? iVST_ListHeaderGet(array)->count--, array[VST_ListLength(array)] : 0)
+  (iVST_ListHeaderGet(array)->count--, array[VST_ListLength(array)])
 
 
 #define VST_ListFree(array) (free(iVST_ListHeaderGet(array)))
