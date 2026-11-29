@@ -100,7 +100,7 @@ void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix, bool multiline) {
   if (matrix->size[2] != 1 || matrix->size[3] != 1)
     fputs("Matrix has >2 dimensions", file);
 
-  fprintf(file, "{");
+  fprintf(file, "{ ");
   if (multiline)
     fprintf(file, "\n");
   for (usize y = 0; y < matrix->size[1]; y++) {
