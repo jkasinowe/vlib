@@ -59,11 +59,14 @@ VCALC_Matrix VCALC_MatrixTransposed(VCALC_Matrix matrix);
 
 
 
-void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix);
+void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix, bool multiline);
 
-void iVCALC_MatricesPrint(FILE *file, ...);
+void iVCALC_MatricesPrint(bool multiline, FILE *file, ...);
 #define VCALC_MatricesPrint(file, ...)                                         \
-  iVCALC_MatricesPrint(file, __VA_ARGS__, (VCALC_Matrix)(-1))
+  iVCALC_MatricesPrint(true, file, __VA_ARGS__, (VCALC_Matrix)(-1))
+
+#define VCALC_MatricesPrintInline(file, ...)\
+  iVCALC_MatricesPrint(false, file, __VA_ARGS__, (VCALC_Matrix)(-1))
 
 bool VCALC_MatrixEqual(VCALC_Matrix a, VCALC_Matrix b);
 
@@ -84,24 +87,33 @@ struct VCALC_Matrix_t {
   f64 *values;
 };
 
-void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix) {
+void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix, bool multiline) {
   if (matrix->size[2] != 1 || matrix->size[3] != 1)
     fputs("Matrix has >2 dimensions", file);
 
+  fprintf(file, "{");
+  if (multiline) fprintf(file, "\n");
   for (usize y = 0; y < matrix->size[1]; y++) {
     for (usize x = 0; x < matrix->size[0]; x++) {
       f64 value = matrix->values[y * matrix->size[0] + x];
-      printf("%5g", value);
+      if (multiline)
+        fprintf(file, "%5g", value);
+      else
+	fprintf(file, "%g", value);
 
       if (x != matrix->size[0] - 1)
-        printf(", ");
+        fprintf(file, ", ");
     }
-    if (y != matrix->size[1] - 1)
-      puts(";");
-    else
-      puts(".");
+    if (y != matrix->size[1] - 1) {
+      fprintf(file, "; ");
+    }      
+    if (multiline)
+      fprintf(file, "\n");
+    else fprintf(file, " ");
+
   }
-  puts("");
+
+  fprintf(file, "}");
 };
 
 VCALC_Matrix iVCALC_MatrixCreate(struct VCALC_MatrixPosition size, f64 value) {
@@ -228,7 +240,7 @@ void iVCALC_MatricesDestroy(VCALC_Matrix first, ...) {
   va_end(matrices);
 }
 
-void iVCALC_MatricesPrint(FILE *file, ...) {
+void iVCALC_MatricesPrint(bool multiline, FILE *file, ...) {
   va_list matrices;
 
   va_start(matrices, file);
@@ -236,9 +248,15 @@ void iVCALC_MatricesPrint(FILE *file, ...) {
   VCALC_Matrix current = va_arg(matrices, VCALC_Matrix);
 
   while (current != (VCALC_Matrix)-1) {
-    VCALC_MatrixPrint(file, current);
-    fputs("", file);
+    VCALC_MatrixPrint(file, current, multiline);
     current = va_arg(matrices, VCALC_Matrix);
+    if (current != (VCALC_Matrix)-1)     {
+      if (multiline)
+	fputs(",\n", file);
+      else
+	fputs(", ", file);
+    }
+    
   }
 
   va_end(matrices);
