@@ -1,9 +1,12 @@
-#define VLOG_LOG
 #define VLIB_IMPLEMENTATION
+#include "../include/vmem.h"
+#define VLOG_LOG
 #include "../include/vmath.h"
 #include "../include/vstruct.h"
 
 int main() {
+  VMEM_Allocator allocator = VMEM_AllocatorCreate(0);
+  VST_AllocatorSet(allocator);
   printf("Testing array lists: ");
 
   u64 *ints = NULL;
@@ -84,7 +87,6 @@ int main() {
   assert(VST_StringStartsWith(full, expected_parts[0]));
   assert(!VST_StringStartsWith(full, expected_parts[1]));
 
-  VST_StringsDestroy(name, path1, path2, path3, full, expected, reappended);
   printf("\tOK\n");
 
 
@@ -121,5 +123,6 @@ int main() {
 
   printf("\tOK\n");
 
+  VMEM_AllocatorDestroy(allocator);
   return 0;
 }

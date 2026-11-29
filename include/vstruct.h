@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include "vmem.h"
 
 #define ARRLEN(array) (sizeof((array)) / sizeof(*(array)))
 
@@ -16,6 +17,8 @@ struct VST_StringView {
 
 struct iVST_String; // 'opaque' structure, should not be accessed directly
 typedef struct iVST_String *VST_String;
+
+void VST_AllocatorSet(VMEM_Allocator allocator);
 
 VST_String VST_StringCreate();
 VST_String VST_StringDuplicate(VST_String string);
@@ -265,6 +268,8 @@ void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
 #include <stdbool.h>
 #include <string.h>
 
+VMEM_Allocator StructureAllocator = NULL;
+
 void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
                          size_t min_cap) {
   void *list2;
@@ -307,8 +312,8 @@ struct iVST_String {
 };
 
 void iVST_StringInit(VST_String *string) {
-  *string = (VST_String)VMEM_Allocate(sizeof(**string), NULL);
-  (*string)->ptr = (char *)VMEM_Allocate(sizeof(char), NULL);
+  *string = (VST_String)VMEM_Allocate(sizeof(**string), StructureAllocator);
+  (*string)->ptr = (char *)VMEM_Allocate(sizeof(char), StructureAllocator);
   (*string)->size = 0;
   (*string)->start = 0;
   (*string)->ptr[0] = '\0';
@@ -330,6 +335,9 @@ void iVST_StringsInit(VST_String *first, ...) {
 }
 
 void iVST_StringDestroy(VST_String string) {
+  if (StructureAllocator)
+    return;
+  
   if (!string)
     return;
 
@@ -371,8 +379,15 @@ void VST_StringAppendStringView(VST_String string, struct VST_StringView view) {
   needed_size += str_size + 1;
 
   if (needed_size > string->capacity) {
+    usize old_capacity = string->capacity;
     string->capacity = needed_size * 2;
-    string->ptr = (char *)VMEM_Reallocate(string->ptr, string->capacity);
+    if (StructureAllocator) {
+      char* string_new = (char *)VMEM_Allocate(string->capacity, StructureAllocator);
+      VMEM_Copy(string_new, string->capacity, string->ptr, old_capacity);
+      string->ptr = string_new;
+    } else {
+      string->ptr = (char *)VMEM_Reallocate(string->ptr, string->capacity);
+    }      
   }
 
   char *copy_to_start = string->ptr + string->start + string->size;
@@ -1095,6 +1110,10 @@ VST_String VST_StringReplace(VST_String string, struct VST_StringView from,
   VST_StringJoinStringViewList(new, parts, to);
   VST_ListFree(parts);
   return new;
+}
+
+void VST_AllocatorSet(VMEM_Allocator allocator) {
+  StructureAllocator = allocator;
 }  
 
 #endif
