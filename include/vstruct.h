@@ -606,7 +606,7 @@ struct VST_StringView VST_StringViewTrimLeft(struct VST_StringView view,
                                              size_t amount) {
 
   if (view.size <= amount)
-    return (struct VST_StringView){.offset = view.offset};
+    return (struct VST_StringView){.offset = view.offset + view.size};
 
   usize result_size = view.size - amount;
 
