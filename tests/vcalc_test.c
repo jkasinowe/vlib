@@ -21,5 +21,20 @@ int main() {
   assert(VCALC_MatrixEqual(a1, a2));
   assert(!VCALC_MatrixEqual(a2, b));
 
-  VCALC_MatricesDestroy(a1, a2, b, sq, a1T);
+
+
+  puts("\n\nChanging size\n");
+  
+  VCALC_Matrix big, small;
+
+  big = VCALC_MatrixOnes(.x = 3, .y = 3);
+  small = VCALC_MatrixOnes(.x = 2, .y = 2);
+
+  
+  VCALC_MatrixSizeChange(small, .x = 3, .y = 3);
+
+  
+  VCALC_MatricesPrint(stdout, small, big);
+
+  VCALC_MatricesDestroy(a1, a2, b, sq, a1T, small, big);  
 }  

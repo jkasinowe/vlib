@@ -51,13 +51,17 @@ f64 iVCALC_MatrixValueGet(VCALC_Matrix, struct VCALC_MatrixPosition pos,
   iVCALC_MatrixValueGet(matrix, (struct VCALC_MatrixPosition){__VA_ARGS__},    \
                         false)
 
-
 VCALC_Matrix VCALC_MatrixTransposed(VCALC_Matrix matrix);
 
+void iVCALC_MatrixSizeChange(VCALC_Matrix matrix,
+                             struct VCALC_MatrixPosition newsize);
 
+#define VCALC_MatrixSizeChange(matrix, ...) iVCALC_MatrixSizeChange(matrix, (struct VCALC_MatrixPosition) {__VA_ARGS__});
 
+VCALC_Matrix iVCALC_MatrixSizeChanged(VCALC_Matrix matrix,
+                                      struct VCALC_MatrixPosition newsize);
 
-
+#define VCALC_MatrixSizeChanged(matrix, ...) iVCALC_MatrixSizeChanged(matrix, (struct VCALC_MatrixPosition) {__VA_ARGS__});
 
 void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix, bool multiline);
 
@@ -65,7 +69,7 @@ void iVCALC_MatricesPrint(bool multiline, FILE *file, ...);
 #define VCALC_MatricesPrint(file, ...)                                         \
   iVCALC_MatricesPrint(true, file, __VA_ARGS__, (VCALC_Matrix)(-1))
 
-#define VCALC_MatricesPrintInline(file, ...)\
+#define VCALC_MatricesPrintInline(file, ...)                                   \
   iVCALC_MatricesPrint(false, file, __VA_ARGS__, (VCALC_Matrix)(-1))
 
 bool VCALC_MatrixEqual(VCALC_Matrix a, VCALC_Matrix b);
@@ -73,6 +77,8 @@ bool VCALC_MatrixEqual(VCALC_Matrix a, VCALC_Matrix b);
 usize VCALC_MatrixLength(VCALC_Matrix m);
 
 void VCALC_MatrixCopy(VCALC_Matrix to, VCALC_Matrix from);
+
+void VCALC_MatrixMove(VCALC_Matrix to, VCALC_Matrix from);
 
 void iVCALC_MatricesDestroy(VCALC_Matrix first, ...);
 #define VCALC_MatricesDestroy(...)                                             \
@@ -92,25 +98,26 @@ void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix, bool multiline) {
     fputs("Matrix has >2 dimensions", file);
 
   fprintf(file, "{");
-  if (multiline) fprintf(file, "\n");
+  if (multiline)
+    fprintf(file, "\n");
   for (usize y = 0; y < matrix->size[1]; y++) {
     for (usize x = 0; x < matrix->size[0]; x++) {
       f64 value = matrix->values[y * matrix->size[0] + x];
       if (multiline)
         fprintf(file, "%5g", value);
       else
-	fprintf(file, "%g", value);
+        fprintf(file, "%g", value);
 
       if (x != matrix->size[0] - 1)
         fprintf(file, ", ");
     }
     if (y != matrix->size[1] - 1) {
       fprintf(file, "; ");
-    }      
+    }
     if (multiline)
       fprintf(file, "\n");
-    else fprintf(file, " ");
-
+    else
+      fprintf(file, " ");
   }
 
   fprintf(file, "}");
@@ -125,8 +132,8 @@ VCALC_Matrix iVCALC_MatrixCreate(struct VCALC_MatrixPosition size, f64 value) {
 
   VCALC_Matrix matrix =
       (VCALC_Matrix)VMEM_Allocate(sizeof(struct VCALC_Matrix_t), NULL);
-  
-  matrix->values = (f64*)VMEM_Allocate(length * sizeof(f64), NULL);
+
+  matrix->values = (f64 *)VMEM_Allocate(length * sizeof(f64), NULL);
 
   if (value) {
     for (usize i = 0; i < length; i++) {
@@ -224,7 +231,6 @@ void iVCALC_MatrixDestroy(VCALC_Matrix matrix) {
   free(matrix);
 }
 
-
 void iVCALC_MatricesDestroy(VCALC_Matrix first, ...) {
   va_list matrices;
 
@@ -250,13 +256,12 @@ void iVCALC_MatricesPrint(bool multiline, FILE *file, ...) {
   while (current != (VCALC_Matrix)-1) {
     VCALC_MatrixPrint(file, current, multiline);
     current = va_arg(matrices, VCALC_Matrix);
-    if (current != (VCALC_Matrix)-1)     {
+    if (current != (VCALC_Matrix)-1) {
       if (multiline)
-	fputs(",\n", file);
+        fputs(",\n", file);
       else
-	fputs(", ", file);
+        fputs(", ", file);
     }
-    
   }
 
   va_end(matrices);
@@ -281,13 +286,14 @@ void VCALC_MatrixCopy(VCALC_Matrix to, VCALC_Matrix from) {
 }
 
 VCALC_Matrix VCALC_MatrixTransposed(VCALC_Matrix matrix) {
-  VCALC_Matrix result = VCALC_MatrixCreate(.x = matrix->size[1], .y = matrix->size[0]);
+  VCALC_Matrix result =
+      VCALC_MatrixCreate(.x = matrix->size[1], .y = matrix->size[0]);
   for (usize y = 0; y < result->size[1]; y++) {
     for (usize x = 0; x < result->size[0]; x++) {
       f64 value = VCALC_MatrixValueGet(matrix, .x = y, .y = x);
       VCALC_MatrixValueSet(result, value, .x = x, .y = y);
-    }  
-  }    
+    }
+  }
   return result;
 }
 
@@ -295,7 +301,42 @@ VCALC_Matrix VCALC_MatrixFromNumber(double number) {
   VCALC_Matrix matrix = VCALC_MatrixSquareCreate(1);
   VCALC_MatrixValueSet(matrix, number);
   return matrix;
-}  
+}
+
+VCALC_Matrix iVCALC_MatrixSizeChanged(VCALC_Matrix matrix,
+                                      struct VCALC_MatrixPosition newsize) {
+
+  VCALC_Matrix new = iVCALC_MatrixCreate(newsize, 0);
+  for (usize w = 0; w < matrix->size[3]; w++) {
+    for (usize z = 0; z < matrix->size[2]; z++) {
+      for (usize y = 0; y < matrix->size[1]; y++) {
+        for (usize x = 0; x < matrix->size[0]; x++) {
+          f64 value =
+              VCALC_MatrixValueGet(matrix, .x = x, .y = y, .z = z, .w = w);
+          VCALC_MatrixValueSet(new, value, .x = x, .y = y, .z = z, .w = w);
+        }
+      }
+    }
+  }
+  return new;
+}
+
+void VCALC_MatrixMove(VCALC_Matrix to, VCALC_Matrix from) {
+  for (usize i = 0; i < VCALC_DIMENSIONS; i++) {
+    to->size[i] = from->size[i];
+  }
+  f64 *temp = to->values;
+  to->values = from->values;
+  from->values = temp;
+  iVCALC_MatrixDestroy(from);
+}
+
+void iVCALC_MatrixSizeChange(VCALC_Matrix matrix,
+                             struct VCALC_MatrixPosition newsize) {
+  VCALC_Matrix new = iVCALC_MatrixSizeChanged(matrix, newsize);
+
+  VCALC_MatrixMove(matrix, new);
+}
 
 #endif
 #endif
