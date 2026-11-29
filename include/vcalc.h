@@ -35,21 +35,21 @@ VCALC_Matrix VCALC_MatrixDuplicate(VCALC_Matrix from);
 bool iVCALC_MatrixPositionValid(VCALC_Matrix matrix,
                                 struct VCALC_MatrixPosition pos);
 #define VCALC_MatrixValueValid(matrix, ...)                                    \
-  iVCALC_MatrixValueValid(matrix, (struct VCALC_MatrixPosition){__VA_ARGS__});
+  iVCALC_MatrixValueValid(matrix, (struct VCALC_MatrixPosition){__VA_ARGS__})
 
 void iVCALC_MatrixValueSet(VCALC_Matrix matrix, f64 value,
                            struct VCALC_MatrixPosition pos, bool check);
 
 #define VCALC_MatrixValueSet(matrix, value, ...)                               \
   iVCALC_MatrixValueSet(matrix, value,                                         \
-                        (struct VCALC_MatrixPosition){__VA_ARGS__}, false);
+                        (struct VCALC_MatrixPosition){__VA_ARGS__}, false)
 
 f64 iVCALC_MatrixValueGet(VCALC_Matrix, struct VCALC_MatrixPosition pos,
                           bool check);
 
 #define VCALC_MatrixValueGet(matrix, ...)                                      \
   iVCALC_MatrixValueGet(matrix, (struct VCALC_MatrixPosition){__VA_ARGS__},    \
-                        false);
+                        false)
 
 
 VCALC_Matrix VCALC_MatrixTransposed(VCALC_Matrix matrix);
