@@ -19,6 +19,7 @@ struct iVST_String; // 'opaque' structure, should not be accessed directly
 typedef struct iVST_String *VST_String;
 
 void VST_AllocatorSet(VMEM_Allocator allocator);
+VMEM_Allocator VST_AllocatorGet();
 
 VST_String VST_StringCreate();
 VST_String VST_StringDuplicate(VST_String string);
@@ -1114,6 +1115,10 @@ VST_String VST_StringReplace(VST_String string, struct VST_StringView from,
 
 void VST_AllocatorSet(VMEM_Allocator allocator) {
   StructureAllocator = allocator;
+}
+
+VMEM_Allocator VST_AllocatorGet() {
+  return StructureAllocator;
 }  
 
 #endif

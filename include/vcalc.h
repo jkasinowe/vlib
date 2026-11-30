@@ -15,6 +15,7 @@ struct VCALC_MatrixPosition {
   u32 w;
 };
 void VCALC_AllocatorSet(VMEM_Allocator allocator);
+VMEM_Allocator VCALC_AllocatorGet();
 
 VCALC_Matrix iVCALC_MatrixCreate(struct VCALC_MatrixPosition pos, f64 value);
 
@@ -344,6 +345,10 @@ void iVCALC_MatrixSizeChange(VCALC_Matrix matrix,
 
 void VCALC_AllocatorSet(VMEM_Allocator allocator) {
   MatrixAllocator = allocator;
+}
+
+VMEM_Allocator VCALC_AllocatorGet() {
+  return MatrixAllocator;
 }  
 
 #endif
