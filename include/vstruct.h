@@ -6,6 +6,10 @@
 #include <stdlib.h>
 #include "vmem.h"
 
+#ifndef VST_LIST_MIN_CAPACITY
+#define VST_LIST_MIN_CAPACITY 4
+#endif
+
 #define ARRLEN(array) (sizeof((array)) / sizeof(*(array)))
 
 /* Can be printed by specifying "%.*s" format in printf */
@@ -259,7 +263,7 @@ void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
   (iVST_ListHeaderGet(array)->count--, array[VST_ListLength(array)])
 
 
-#define VST_ListFree(array) (free(iVST_ListHeaderGet(array)))
+#define VST_ListFree(array) (!VST_AllocatorGet() ? free(iVST_ListHeaderGet(array)) : 0)
 
 #ifdef VLIB_IMPLEMENTATION
 #include "vlog.h"
@@ -286,13 +290,24 @@ void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
 
   if (min_cap < 2 * VST_ListCapacity(list)) {
     min_cap = 2 * VST_ListCapacity(list);
-  } else if (min_cap < 4) {
-    min_cap = 4;
+  } else if (min_cap < VST_LIST_MIN_CAPACITY) {
+    min_cap = VST_LIST_MIN_CAPACITY;
   }
 
+  /*
   list2 = (struct iVST_ListHeader *)realloc(
       (list) ? (void *)iVST_ListHeaderGet(list) : NULL,
       element_size * min_cap + sizeof(struct iVST_ListHeader));
+  */
+  struct iVST_ListHeader * old_header = (list) ? (void *)iVST_ListHeaderGet(list) : NULL;
+  usize old_size =
+      VST_ListLength(list) * element_size + sizeof(struct iVST_ListHeader);  
+  usize new_size = element_size * min_cap + sizeof(struct iVST_ListHeader);  
+  VLOG_Info("Old size = %zu (%zu)", old_size, old_size/element_size);
+  VLOG_Info("New size = %zu (%zu)", new_size, new_size/element_size);
+
+  list2 = (struct iVST_ListHeader *)VMEM_Reallocate(
+      old_header, old_size, new_size, StructureAllocator);
 
   list2 = (char *)list2 + sizeof(struct iVST_ListHeader);
 
@@ -382,13 +397,7 @@ void VST_StringAppendStringView(VST_String string, struct VST_StringView view) {
   if (needed_size > string->capacity) {
     usize old_capacity = string->capacity;
     string->capacity = needed_size * 2;
-    if (StructureAllocator) {
-      char* string_new = (char *)VMEM_Allocate(string->capacity, StructureAllocator);
-      VMEM_Copy(string_new, string->capacity, string->ptr, old_capacity);
-      string->ptr = string_new;
-    } else {
-      string->ptr = (char *)VMEM_Reallocate(string->ptr, string->capacity);
-    }      
+    string->ptr = (char *)VMEM_Reallocate(string->ptr, old_capacity, string->capacity, StructureAllocator);
   }
 
   char *copy_to_start = string->ptr + string->start + string->size;
@@ -896,7 +905,8 @@ struct VST_StringView *VST_StringViewSplitByList(struct VST_StringView view,
   usize count = VST_StringViewSplitByCount(view, by);
 
   for (usize i = 0; i < count - 1; i++) {
-    VST_ListPush(list, VST_StringViewShiftBy(&view, by));
+    struct VST_StringView part = VST_StringViewShiftBy(&view, by);
+    VST_ListPush(list, part);
   }
 
   VST_ListPush(list, view);
@@ -933,16 +943,15 @@ VST_String VST_StringFromSubStr(char *str, size_t start, size_t size) {
 
 size_t VST_StringViewFindAllCount(struct VST_StringView haystack,
                                   struct VST_StringView needle) {
-  struct VST_StringView found = VST_StringViewFind(haystack, needle);
-  if (!VST_StringViewEqual(found, needle))
-    return 0;
+  struct VST_StringView found = {.offset = haystack.offset};
   size_t count = 0;
-
-  while (VST_StringViewEqual(found, needle)) {
-    count++;
-    haystack = VST_StringViewTrimLeft(haystack, found.offset + found.size -
-                                                    haystack.offset);
+  while (true) {
+    haystack = VST_StringViewTrimLeft(haystack, found.offset - haystack.offset +
+                                                    found.size);    
     found = VST_StringViewFind(haystack, needle);
+    if (!VST_StringViewEqual(found, needle))
+      break;
+    count++;
   }
 
   return count;
@@ -1068,6 +1077,8 @@ void iVST_StringAppendStringViewList(VST_String to,
                                      struct VST_StringView *views,
                                      enum iVST_StringsAppendMode mode,
                                      struct VST_StringView with) {
+  VLOG_Info("VST_ListLength(views) = %zu", VST_ListLength(views));
+  VLOG_Info("count = %zu", iVST_ListHeaderGet(views)->count);
   if (VST_ListLength(views) < 1) return;
   VST_StringAppendStringView(to, views[0]);
   

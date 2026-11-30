@@ -19,7 +19,6 @@ int main() {
   assert(VST_ListPop(ints) == 9);
   assert(VST_ListLength(ints) == 9);
 
-  VST_ListFree(ints);
   printf("\tOK\n");
 
   printf("Testing string concatenation: ");
@@ -42,7 +41,6 @@ int main() {
   parts = VST_StringSplitByList(full, VST_StringViewFromStr("/"));
   reappended = VST_StringCreate();
   VST_StringJoinStringViewList(reappended, parts, VST_StringViewFromStr("/"));
-  VST_ListFree(parts);
   assert(VST_StringEqual(reappended, full));
 
   printf("\tOK\n");
@@ -82,7 +80,6 @@ int main() {
     assert(VST_StringViewEqual(split_views[i], expected_parts[i]));
   }
 
-  VST_ListFree(split_views);
 
   assert(VST_StringStartsWith(full, expected_parts[0]));
   assert(!VST_StringStartsWith(full, expected_parts[1]));
