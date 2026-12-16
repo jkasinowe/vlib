@@ -262,6 +262,7 @@ void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
 #define VST_ListPop(array)                                                     \
   (iVST_ListHeaderGet(array)->count--, array[VST_ListLength(array)])
 
+#define VST_ListPreallocate(array, amount) (iVST_ListMaybeGrow((array), (amount)))
 
 #define VST_ListFree(array) (!VST_AllocatorGet() ? free(iVST_ListHeaderGet(array)) : 0)
 
@@ -904,6 +905,8 @@ struct VST_StringView *VST_StringViewSplitByList(struct VST_StringView view,
 
   usize count = VST_StringViewSplitByCount(view, by);
 
+  VST_ListPreallocate(list, count);
+  
   for (usize i = 0; i < count - 1; i++) {
     struct VST_StringView part = VST_StringViewShiftBy(&view, by);
     VST_ListPush(list, part);

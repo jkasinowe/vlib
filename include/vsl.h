@@ -141,8 +141,9 @@ void VSL_SerializingEnd() { client = (struct iVSL_Client){0}; }
 
 void iVSL_JSONObjectBegin(struct VST_StringView name) {
   if (client.mode == IVSL_CLIENT_MODE_SERIALIZING) {
+    VST_StringAppendStr(client.to, "\"");
     VST_StringAppendStringView(client.to, name);
-    VST_StringAppendStr(client.to, ":\n");
+    VST_StringAppendStr(client.to, "\": {\n");
     VST_ListPush(client.objectNameStack, VST_StringFromStringView(name));
   } else if (client.mode == IVSL_CLIENT_MODE_PARSING) {
     client.from = VST_StringViewTrimWhitespaceLeft(client.from);
@@ -155,7 +156,6 @@ void iVSL_JSONObjectBegin(struct VST_StringView name) {
     VST_ListPush(client.objectNameStack, VST_StringFromStringView(name));    
   }
 };
-
 
 
 void iVSL_XMLObjectBegin(struct VST_StringView name) {
@@ -174,6 +174,7 @@ void VSL_ObjectBegin(struct VST_StringView name) {
     break;
   case VSL_FORMAT_XML:
     iVSL_XMLObjectBegin(name);
+    break;    
   default:
     VLOG_Error("Trying to begin struct, but no format was specified");
     break;
@@ -193,11 +194,25 @@ void VSL_XMLObjectEnd() {
 
     VST_StringAppendStr(client.to, "<");
     VST_StringsAppend(client.to, client.objectNameStack[VST_ListLength(client.objectNameStack)-1]);
-    VST_ListPop(client.objectNameStack);
+    (void)VST_ListPop(client.objectNameStack);
+  }    
+}
+
+void VSL_JSONObjectEnd() {
+  if (client.mode == IVSL_CLIENT_MODE_SERIALIZING) {
+    VST_StringAppendStr(client.to, "}");
+    (void)VST_ListPop(client.objectNameStack);
   }    
 }  
 
 void VSL_ObjectEnd() {
+  switch (client.format) {
+  case VSL_FORMAT_JSON:
+    VSL_JSONObjectEnd();
+    break;
+  default:
+    VLOG_Error("Unimplemented format");
+  }    
 }  
 
 void VSL_Attribute(enum VSL_ValueKind type, struct VST_StringView name,
@@ -205,6 +220,25 @@ void VSL_Attribute(enum VSL_ValueKind type, struct VST_StringView name,
 
 void VSL_Value(enum VSL_ValueKind type, struct VST_StringView name,
                void *value);
+
+
+void VSL_JSONArrayBegin(struct VST_StringView name) {
+  if (client.mode == IVSL_CLIENT_MODE_SERIALIZING) {
+    VST_StringAppendStr(client.to, "\"");
+    VST_StringAppendStringView(client.to, name);
+    VST_StringAppendStr(client.to, "\": [\n");
+    VST_ListPush(client.objectNameStack, VST_StringFromStringView(name));
+  } else if (client.mode == IVSL_CLIENT_MODE_PARSING) {
+    client.from = VST_StringViewTrimWhitespaceLeft(client.from);
+    if (!VST_StringViewStartsWith(client.from, name)) {
+      VLOG_Error("String doesn't start with %.*s:\n%.*s\n", (int)name.size, name.ptr,
+                 (int)client.from.size, client.from.ptr);
+    }
+    client.from = VST_StringViewTrimLeft(client.from, name.size);
+    iVSL_EnsureNext(":");
+    VST_ListPush(client.objectNameStack, VST_StringFromStringView(name));    
+  }
+}  
 
 void VSL_ArrayBegin(struct VST_StringView name);
 void VSL_ArrayEnd();

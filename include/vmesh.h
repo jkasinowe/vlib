@@ -22,8 +22,6 @@ struct VMESH_Vertex {
 struct VMESH_Mesh {
   struct VMESH_Vertex *vertices;
   uint32_t *indices;
-  uint32_t index_count;
-  uint32_t vertex_count;
 };
 
 struct VMESH_Mesh VMESH_MeshFromObjNode(VFS_Node node,
@@ -308,64 +306,54 @@ struct VMESH_Mesh VMESH_MeshFromObjSource(struct VST_StringView source,
   uint32_t uv_count = VST_ListCount(uvs);
   uint32_t normal_count = VST_ListCount(normals);
 
-  Index *lookup_table = malloc(face_count * 3 * sizeof(Index));
+  Index *lookup_table = NULL;
+  VST_ListPreallocate(lookup_table, face_count * 3 * sizeof(Index));
   memset(lookup_table, 0xFC, face_count * 3 * sizeof(Index));
-  uint32_t *mapped_indices = malloc(face_count * 3 * sizeof(uint32_t));
-  memset(mapped_indices, 0xFC, face_count * 3 * sizeof(uint32_t));
+  uint32_t *mesh_indices = NULL;
+  VST_ListPreallocate(mesh_indices, face_count * 3 * sizeof(uint32_t));  
+  memset(mesh_indices, 0xFC, face_count * 3 * sizeof(uint32_t));
 
   for (size_t i = 0; i < face_count * 3; i++) {
-    mapped_indices[i] = iVMESH_TableFind(lookup_table, indices + i, face_count);
+    mesh_indices[i] = iVMESH_TableFind(lookup_table, indices + i, face_count);
     // real indices map from indices triplets to just vertices
   }
 
-  uint32_t out_vertex_count;
-  for (out_vertex_count = 0; out_vertex_count < face_count * 3;
-       out_vertex_count++) {
-    if (lookup_table[out_vertex_count].pos == 0xFCFCFCFC) {
-      break;
-    }
-  }
+  uint32_t out_vertex_count = VST_ListLength(mesh_indices);
 
-  uint32_t *mesh_indices = malloc(face_count * 3 * sizeof(uint32_t));
-  for (size_t i = 0; i < face_count * 3; i++) {
-    mesh_indices[i] = mapped_indices[i];
-  }
-
-  struct VMESH_Vertex *vertices =
-      calloc(face_count * 3, sizeof(struct VMESH_Vertex));
+  struct VMESH_Vertex *vertices = NULL;
+  VST_ListPreallocate(vertices, face_count * 3 * sizeof(struct VMESH_Vertex));
   VLOG_Wait("Recalculating vertices");
   fflush(stdout);
+
   for (size_t i = 0; i < face_count * 3; i++) {
+    struct VMESH_Vertex vertex = {0};    
     uint32_t j = mesh_indices[i];
     uint32_t p = lookup_table[j].pos - 1;
     uint32_t n = lookup_table[j].normal - 1;
     uint32_t t = lookup_table[j].tex - 1;
 
-    vertices[j]
-        .pos[0] =
-        positions[3 * p + 0];
-    vertices[j].pos[1] = positions[3 * p + 1];
-    vertices[j].pos[2] = positions[3 * p + 2];
 
-    vertices[j].normal[0] = normals[3 * n + 0];
-    vertices[j].normal[1] = normals[3 * n + 1];
-    vertices[j].normal[2] = normals[3 * n + 2];
+    vertex.pos[0] = positions[3 * p + 0];
+    vertex.pos[1] = positions[3 * p + 1];
+    vertex.pos[2] = positions[3 * p + 2];
+
+    vertex.normal[0] = normals[3 * n + 0];
+    vertex.normal[1] = normals[3 * n + 1];
+    vertex.normal[2] = normals[3 * n + 2];
     if (uv_count) {
-      vertices[j].tex[0] = uvs[2 * t + 0];
-      vertices[j].tex[1] = uvs[2 * t + 1];
+      vertex.tex[0] = uvs[2 * t + 0];
+      vertex.tex[1] = uvs[2 * t + 1];
     }
+    VST_ListPush(vertices, vertex);
   }
   VLOG_Ok("Vertices recalculated");
 
   mesh.vertices = vertices;
   mesh.indices = mesh_indices;
-  mesh.vertex_count = out_vertex_count;
-  mesh.index_count = face_count * 3;
 
   VLOG_Wait("Tidying up");
   fflush(stdout);
-  free(mapped_indices);
-  free(lookup_table);
+  VST_ListFree(lookup_table);
   VST_ListFree(indices);
   VST_ListFree(positions);
   if (normal_count) {
@@ -408,8 +396,8 @@ void iVMESH_CountVerticesAndFaces(char *path, uint32_t *vertices,
 }
 
 void VMESH_MeshDefaultDestroy(struct VMESH_Mesh mesh) {
-  free(mesh.indices);
-  free(mesh.vertices);
+  VST_ListFree(mesh.indices);
+  VST_ListFree(mesh.vertices);
 }
 
 #endif

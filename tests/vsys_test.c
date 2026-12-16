@@ -1,10 +1,8 @@
 #define VLOG_LOG
+#define VLIB_IMPLEMENTATION
 #include <volk.h>
-#define VSYS_IMPLEMENTATION
 #include "../include/vsys.h"
-#define VMATH_IMPLEMENTATION
 #include "../include/vmath.h"
-#define VMEM_IMPLEMENTATION
 #include "../include/vmem.h"
 #include <vulkan/vulkan.h>
 
@@ -25,7 +23,7 @@ LOG_DebugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
 void window_resize_callback(struct VSYS_Window*window, f32 size[2]) {
   printf("width:  %f\n", size[0]);
   printf("height: %f\n", size[1]);
-}  
+}
 
 int main() {
   if (volkInitialize()) {
@@ -33,7 +31,7 @@ int main() {
     abort();
   }
   
-  VSYS_Initialize();  
+  VSYS_Initialize();
   VM2_Set(window_size, 800, 600);
 
   struct VSYS_Window *window = VSYS_WindowCreate(window_size, VSYS_WINDOW_CREATION_FLAG_VULKAN);  
@@ -61,21 +59,20 @@ int main() {
             instance_extension_default_count);
 
   uint32_t instance_extension_custom_count = ARRLEN(instance_extension_custom_names);
-  
 
   uint32_t instanceExtensionCount =
       instance_extension_default_count + instance_extension_custom_count;
 
   const char** instanceExtensionNames =
       malloc(instanceExtensionCount * sizeof(char *));
-  memcpy(&instanceExtensionNames[0],
-         instance_extension_default_names,
-         instance_extension_default_count * sizeof(char *));
+  VMEM_Copy(&instanceExtensionNames[0], instanceExtensionCount * sizeof(char *),
+            instance_extension_default_names,
+            instance_extension_default_count * sizeof(char *));  
 
-  memcpy(
-      &instanceExtensionNames[instance_extension_default_count],
-      instance_extension_custom_names,
-      instance_extension_custom_count * sizeof(char *));
+  VMEM_Copy(&instanceExtensionNames[instance_extension_default_count],
+            instanceExtensionCount * sizeof(char *),
+            instance_extension_custom_names,
+            instance_extension_custom_count * sizeof(char *));  
 
   const char *InstanceRequestedLayers[] = {
       "VK_LAYER_KHRONOS_validation",
@@ -144,7 +141,8 @@ int main() {
 
   VSYS_WindowDestroy(window);
   VSYS_Finalize();
-  
+
+  free(instanceExtensionNames);
   volkFinalize();
   return 0;
 }  

@@ -18,7 +18,7 @@ void *VMEM_Reallocate(void *buffer, usize old_size, usize size,
                       VMEM_Allocator allocator);
 void VMEM_AllocatorDebug(FILE *file, VMEM_Allocator allocator);
 
-b8 VMEM_Copy(void *to, usize size, void *from, usize amount);
+b8 VMEM_Copy(void *to, usize size, const void *const from, usize amount);
 
 const char *VMEM_ErrorGet();
 
@@ -163,7 +163,7 @@ void VMEM_AllocatorDestroy(struct VMEM_Allocator *allocator) {
   free(allocator);
 }
 
-b8 VMEM_Copy(void *to, usize size, void *from, usize amount) {
+b8 VMEM_Copy(void *to, usize size, const void *const from, usize amount) {
   if (!to) {
     iVMEM_ErrorLast = IVMEM_ERROR_DESTINATION_NULL;
     return 1;
