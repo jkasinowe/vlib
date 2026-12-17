@@ -21,7 +21,7 @@ struct VMESH_Vertex {
 
 struct VMESH_Mesh {
   struct VMESH_Vertex *vertices;
-  uint32_t *indices;
+  u32 *indices;
 };
 
 struct VMESH_Mesh VMESH_MeshFromObjNode(VFS_Node node,
@@ -44,29 +44,29 @@ void VMESH_MeshDefaultDestroy(struct VMESH_Mesh mesh);
 #define LOOKUP_TABLE_SIZE (KEY_SIZE * INDEX_SIZE);
 
 typedef struct {
-  uint32_t pos;
-  uint32_t normal;
-  uint32_t tex;
+  u32 pos;
+  u32 normal;
+  u32 tex;
 } Index;
 
-void iVMESH_ParseSpace(char *source, uint32_t source_size, size_t *index) {
+void iVMESH_ParseSpace(char *source, u32 source_size, size_t *index) {
   while (*index < source_size && isspace(source[*index]) &&
          source[*index] != '\n') {
     (*index)++;
   }
 }
 
-void iVMESH_ParseSpaceAndNewline(char *source, uint32_t source_size,
+void iVMESH_ParseSpaceAndNewline(char *source, u32 source_size,
                                  size_t *index) {
   while (*index < source_size && isspace(source[*index])) {
     (*index)++;
   }
 }
 
-uint32_t iVMESH_ParseInt(char *source, size_t source_size, size_t *index) {
+u32 iVMESH_ParseInt(char *source, size_t source_size, size_t *index) {
   iVMESH_ParseSpace(source, source_size, index);
   char *end_ptr = NULL;
-  uint32_t i = strtol(source + *index, &end_ptr, 10);
+  u32 i = strtol(source + *index, &end_ptr, 10);
   *index = end_ptr - source;
   iVMESH_ParseSpace(source, source_size, index);
   return i;
@@ -113,16 +113,16 @@ enum iVMESH_InputType iVMESH_ParseInputType(struct VST_StringView line) {
   abort();
 }
 
-void iVMESH_CountVNTF(struct VST_StringView source, uint32_t *vert_count,
-                      uint32_t *face_count, uint32_t *uv_count,
-                      uint32_t *normal_count) {
+void iVMESH_CountVNTF(struct VST_StringView source, u32 *vert_count,
+                      u32 *face_count, u32 *uv_count,
+                      u32 *normal_count) {
   VLOG_Wait("Calculating vertex and index count");
   struct VST_StringView source_view = source;
 
-  uint32_t lface_count = 0;
-  uint32_t lvert_count = 0;
-  uint32_t luv_count = 0;
-  uint32_t lnormal_count = 0;
+  u32 lface_count = 0;
+  u32 lvert_count = 0;
+  u32 luv_count = 0;
+  u32 lnormal_count = 0;
 
   struct VST_StringView end_of_line = VST_StringViewFromStr("\n");
   struct VST_StringView space = VST_StringViewFromStr(" ");
@@ -260,8 +260,8 @@ Index *iVMESH_ParseObjIndices(struct VST_StringView source, float **positions,
   return indices;
 }
 
-uint32_t iVMESH_TableFind(Index *table, Index *index, uint32_t face_count) {
-  for (size_t i = 0; i < face_count * 3; i++) {
+u32 iVMESH_TableFind(Index *table, Index *index, u32 face_count) {
+  for (usize i = 0; i < face_count * 3; i++) {
     if (table[i].normal == 0xFCFCFCFC && table[i].pos == 0xFCFCFCFC &&
         table[i].tex == 0xFCFCFCFC) {
 
@@ -276,7 +276,7 @@ uint32_t iVMESH_TableFind(Index *table, Index *index, uint32_t face_count) {
         table[i].tex == index->tex) {
       return i;
     }
-  }
+  }  
   VLOG_Error("Found invalid table entry");
   abort();
   return 0;
@@ -301,24 +301,24 @@ struct VMESH_Mesh VMESH_MeshFromObjSource(struct VST_StringView source,
   Index *indices = iVMESH_ParseObjIndices(source, &positions, &normals,
                                           &uvs); // get indices
 
-  uint32_t vert_count = VST_ListCount(positions);
-  uint32_t face_count = VST_ListCount(indices) / 3;  
-  uint32_t uv_count = VST_ListCount(uvs);
-  uint32_t normal_count = VST_ListCount(normals);
+  u32 vert_count = VST_ListCount(positions);
+  u32 face_count = VST_ListCount(indices) / 3;  
+  u32 uv_count = VST_ListCount(uvs);
+  u32 normal_count = VST_ListCount(normals);
 
   Index *lookup_table = NULL;
   VST_ListPreallocate(lookup_table, face_count * 3 * sizeof(Index));
   memset(lookup_table, 0xFC, face_count * 3 * sizeof(Index));
-  uint32_t *mesh_indices = NULL;
-  VST_ListPreallocate(mesh_indices, face_count * 3 * sizeof(uint32_t));  
-  memset(mesh_indices, 0xFC, face_count * 3 * sizeof(uint32_t));
+  u32 *mesh_indices = NULL;
+  VST_ListPreallocate(mesh_indices, face_count * 3 * sizeof(u32));  
+  memset(mesh_indices, 0xFC, face_count * 3 * sizeof(u32));
 
   for (size_t i = 0; i < face_count * 3; i++) {
     mesh_indices[i] = iVMESH_TableFind(lookup_table, indices + i, face_count);
     // real indices map from indices triplets to just vertices
   }
 
-  uint32_t out_vertex_count = VST_ListLength(mesh_indices);
+  u32 out_vertex_count = VST_ListLength(mesh_indices);
 
   struct VMESH_Vertex *vertices = NULL;
   VST_ListPreallocate(vertices, face_count * 3 * sizeof(struct VMESH_Vertex));
@@ -327,10 +327,10 @@ struct VMESH_Mesh VMESH_MeshFromObjSource(struct VST_StringView source,
 
   for (size_t i = 0; i < face_count * 3; i++) {
     struct VMESH_Vertex vertex = {0};    
-    uint32_t j = mesh_indices[i];
-    uint32_t p = lookup_table[j].pos - 1;
-    uint32_t n = lookup_table[j].normal - 1;
-    uint32_t t = lookup_table[j].tex - 1;
+    u32 j = mesh_indices[i];
+    u32 p = lookup_table[j].pos - 1;
+    u32 n = lookup_table[j].normal - 1;
+    u32 t = lookup_table[j].tex - 1;
 
 
     vertex.pos[0] = positions[3 * p + 0];
@@ -364,35 +364,6 @@ struct VMESH_Mesh VMESH_MeshFromObjSource(struct VST_StringView source,
   }
   VLOG_Ok("Tidied up");
   return mesh;
-}
-
-void iVMESH_CountVerticesAndFaces(char *path, uint32_t *vertices,
-                                  uint32_t *faces, uint32_t *normals) {
-  FILE *file = fopen(path, "r");
-  char c;
-  *faces = 0;
-  *vertices = 0;
-  *normals = 0;
-
-  while ((c = fgetc(file)) != EOF) {
-    if (c == '#') {
-    }
-    if (c == 'f')
-      *faces += 1;
-    if (c == 'v') {
-      c = fgetc(file);
-      if (c == 'n')
-        *normals += 1;
-      else
-        *vertices += 1;
-    }
-    while (c != '\n' && c != EOF) {
-      c = fgetc(file);
-    }
-    if (c == EOF)
-      break;
-  }
-  fclose(file);
 }
 
 void VMESH_MeshDefaultDestroy(struct VMESH_Mesh mesh) {

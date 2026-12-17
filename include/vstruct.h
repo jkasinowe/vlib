@@ -304,9 +304,6 @@ void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
   usize old_size =
       VST_ListLength(list) * element_size + sizeof(struct iVST_ListHeader);  
   usize new_size = element_size * min_cap + sizeof(struct iVST_ListHeader);  
-  VLOG_Info("Old size = %zu (%zu)", old_size, old_size/element_size);
-  VLOG_Info("New size = %zu (%zu)", new_size, new_size/element_size);
-
   list2 = (struct iVST_ListHeader *)VMEM_Reallocate(
       old_header, old_size, new_size, StructureAllocator);
 
