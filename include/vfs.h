@@ -94,8 +94,9 @@ void iVFS_NodesDestroy(VFS_Node first, ...) {
   va_start(files, first);
   VFS_Node node = first;
   while (node != (VFS_Node)-1) {
-    VLOG_Info("Destroying node %p", node);
+    VLOG_Wait("Destroying node %p", node);
     iVFS_NodeDestroy(node);
+    VLOG_Ok("Node destroyed");
     node = va_arg(files, VFS_Node);
   }
   va_end(files);
