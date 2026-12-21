@@ -40,7 +40,7 @@ int main() {
   */
   free(voxels);
   VMESH_MeshDefaultDestroy(mesh);
-  VFS_NodesDestroy(file);
+  VFS_NodesDestroy(file, -1);
   printf("\tOK\n");
   return 0;
 }

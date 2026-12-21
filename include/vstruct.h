@@ -10,6 +10,7 @@
 #define VST_LIST_MIN_CAPACITY 4
 #endif
 
+
 #define ARRLEN(array) (sizeof((array)) / sizeof(*(array)))
 
 /* Can be printed by specifying "%.*s" format in printf */
@@ -18,6 +19,9 @@ struct VST_StringView {
   size_t size;
   size_t offset; // offset from the start of the buffer it was created for
 };
+
+#define VST_SVF "%.*s"
+#define VST_Svf(x) (int)((x).size), (x).ptr
 
 struct iVST_String; // 'opaque' structure, should not be accessed directly
 typedef struct iVST_String *VST_String;
@@ -28,7 +32,7 @@ VMEM_Allocator VST_AllocatorGet();
 VST_String VST_StringCreate();
 VST_String VST_StringDuplicate(VST_String string);
 
-VST_String VST_StringFromStr(char *str);
+VST_String VST_StringFromStr(const char *const str);
 VST_String VST_StringFromStringView(struct VST_StringView view);
 #define VST_StringFromString(string) VST_StringDuplicate(string)
 
@@ -36,13 +40,16 @@ VST_String VST_StringFromSub(struct VST_StringView view, size_t start,
                              size_t size);
 VST_String VST_StringFromSubString(VST_String string, size_t start,
                                    size_t size);
-VST_String VST_StringFromSubStr(char *str, size_t start, size_t size);
+VST_String VST_StringFromSubStr(const char *const str, size_t start, size_t size);
 
 #define VST_StringsInit(first, ...)                                            \
   iVST_StringsInit(first, ##__VA_ARGS__, (VST_String *)-1)
 
 #define VST_StringsDestroy(first, ...)                                         \
   iVST_StringsDestroy(first, ##__VA_ARGS__, (VST_String *)-1)
+
+
+usize VST_StringLength(VST_String string);
 
 // if there is no *symbol* at the end, put it there
 void VST_StringEnsureEndsIn(VST_String string, struct VST_StringView in);
@@ -52,16 +59,16 @@ bool VST_StringViewEndsIn(struct VST_StringView view,
 
 bool VST_StringEndsIn(VST_String string, struct VST_StringView end);
 
-bool VST_StringEndsInStr(VST_String string, char *end);
-bool VST_StringViewEndsInStr(struct VST_StringView view, char *end);
+bool VST_StringEndsInStr(VST_String string, const char *const end);
+bool VST_StringViewEndsInStr(struct VST_StringView view, const char *const end);
 
 bool VST_StringViewStartsWith(struct VST_StringView view,
                               struct VST_StringView start);
 
 bool VST_StringStartsWith(VST_String string, struct VST_StringView start);
 
-bool VST_StringViewStartsWithStr(struct VST_StringView view, char *start);
-bool VST_StringStartsWithStr(VST_String string, char *start);
+bool VST_StringViewStartsWithStr(struct VST_StringView view, const char *const start);
+bool VST_StringStartsWithStr(VST_String string, const char *const start);
 
 /* ..Append and ..Concat is the same, but ..Append appends to the first argument
  * while ..Concat returns the concatenation of arguments */
@@ -91,8 +98,8 @@ bool VST_StringStartsWithStr(VST_String string, char *start);
 #define VST_StringsConcatJoin(with, ...)                                       \
   iVST_StringsConcatJoin(with, ##__VA_ARGS__, (VST_String) - 1)
 
-void VST_StringAppendFmt(VST_String string, char *fmt, ...);
-void VST_StringAppendStr(VST_String string, char *str);
+void VST_StringAppendFmt(VST_String string, const char *const fmt, ...);
+void VST_StringAppendStr(VST_String string, const char *const str);
 void VST_StringAppendStringView(VST_String string, struct VST_StringView view);
 void VST_StringAppendStringViewList(VST_String string,
                                     struct VST_StringView *views);
@@ -151,7 +158,7 @@ VST_String iVST_StringsConcatEnsureBetween(struct VST_StringView between, ...);
 struct VST_StringView VST_StringViewShiftBy(struct VST_StringView *view,
                                             struct VST_StringView by);
 struct VST_StringView VST_StringViewShiftByStr(struct VST_StringView *view,
-                                               char *by);
+                                               const char *const by);
 struct VST_StringView VST_StringViewShiftByString(struct VST_StringView *view,
                                                   VST_String by);
 
@@ -181,23 +188,23 @@ void VST_StringViewFindAll(struct VST_StringView haystack,
 void VST_StringFindAll(VST_String haystack, struct VST_StringView needle,
                        struct VST_StringView *views);
 
-struct VST_StringView VST_StringFindStr(VST_String haystack, char *needle);
+struct VST_StringView VST_StringFindStr(VST_String haystack, const char *const needle);
 struct VST_StringView VST_StringFind(VST_String haystack,
                                      struct VST_StringView needle);
 struct VST_StringView VST_StringViewFind(struct VST_StringView haystack,
                                          struct VST_StringView needle);
 struct VST_StringView VST_StringViewFindStr(struct VST_StringView haystack,
-                                            char *needle);
+                                            const char *const needle);
 
 bool VST_StringViewContains(struct VST_StringView haystack,
                             struct VST_StringView needle);
-bool VST_StringViewContainsStr(struct VST_StringView haystack, char *needle);
+bool VST_StringViewContainsStr(struct VST_StringView haystack, const char *const needle);
 bool VST_StringContains(VST_String haystack, struct VST_StringView needle);
-bool VST_StringContainsStr(VST_String haystack, char *needle);
+bool VST_StringContainsStr(VST_String haystack, const char *const needle);
 
 struct VST_StringView VST_StringViewFromSub(struct VST_StringView view,
                                             size_t start, size_t size);
-struct VST_StringView VST_StringViewFromSubStr(char *str, size_t start,
+struct VST_StringView VST_StringViewFromSubStr(const char *const str, size_t start,
                                                size_t size);
 struct VST_StringView VST_StringViewFromSubString(VST_String string,
                                                   size_t start, size_t size);
@@ -206,7 +213,7 @@ struct VST_StringView VST_StringViewFromString(VST_String string);
 
 /* Because string literals have static lifetime, the stringview created from a
  * string literal will be valid forever :33. That's really cool */
-struct VST_StringView VST_StringViewFromStr(char *str);
+struct VST_StringView VST_StringViewFromStr(const char *const str);
 
 int VST_StringViewCompare(struct VST_StringView a, struct VST_StringView b);
 bool VST_StringViewEqual(struct VST_StringView a, struct VST_StringView b);
@@ -264,7 +271,12 @@ void *iVST_ListGrow_func(void *list, size_t element_size, size_t add_cap,
 
 #define VST_ListPreallocate(array, amount) (iVST_ListMaybeGrow((array), (amount)))
 
-#define VST_ListFree(array) (!VST_AllocatorGet() ? free(iVST_ListHeaderGet(array)) : 0)
+#define VST_ListPreallocateAndEnlarge(array, amount)                           \
+  (iVST_ListMaybeGrow((array), (amount)),                                      \
+   iVST_ListHeaderGet(array)->count += amount)
+
+
+#define VST_ListFree(array) (!VST_AllocatorGet() ? free(iVST_ListHeaderGet(array)), 0 : 0)
 
 #ifdef VLIB_IMPLEMENTATION
 #include "vlog.h"
@@ -377,7 +389,7 @@ void iVST_StringsDestroy(VST_String first, ...) {
   va_end(strings);
 }
 
-usize iVST_StrLengthGet(char *str) {
+usize iVST_StrLengthGet(const char *const str) {
   usize i = 0;
   while (str[i] != '\0') {
     i++;
@@ -408,11 +420,11 @@ void VST_StringAppendStringView(VST_String string, struct VST_StringView view) {
   string->ptr[string->start + string->size] = '\0';
 }
 
-void VST_StringAppendStr(VST_String string, char *str) {
+void VST_StringAppendStr(VST_String string, const char *const str) {
   VST_StringAppendStringView(string, VST_StringViewFromStr(str));
 }
 
-void VST_StringAppendFmt(VST_String string, char *fmt, ...) {
+void VST_StringAppendFmt(VST_String string, const char *const fmt, ...) {
   va_list args;
 
   for (usize i = 0; i < strlen(fmt); i++) {
@@ -428,7 +440,7 @@ VST_String VST_StringFromStringView(struct VST_StringView view) {
   return string;
 }
 
-VST_String VST_StringFromStr(char *str) {
+VST_String VST_StringFromStr(const char *const str) {
   return VST_StringFromStringView(VST_StringViewFromStr(str));
 }
 
@@ -533,7 +545,7 @@ char *VST_StringPtrGet(VST_String string) {
 
 VST_String VST_StringCreate() {
   VST_String string;
-  VST_StringsInit(&string);
+  VST_StringsInit(&string, (VST_String)-1);
   return string;
 }
 
@@ -560,11 +572,11 @@ bool VST_StringEndsIn(VST_String string, struct VST_StringView end) {
   return VST_StringViewEndsIn(VST_StringViewFromString(string), end);
 }
 
-bool VST_StringEndsInStr(VST_String string, char *end) {
+bool VST_StringEndsInStr(VST_String string, const char *const end) {
   return VST_StringViewEndsInStr(VST_StringViewFromString(string), end);
 }
 
-bool VST_StringViewEndsInStr(struct VST_StringView view, char *end) {
+bool VST_StringViewEndsInStr(struct VST_StringView view, const char *const end) {
   return VST_StringViewEndsIn(view, VST_StringViewFromStr(end));
 }
 
@@ -598,11 +610,11 @@ bool VST_StringStartsWith(VST_String string, struct VST_StringView start) {
   return VST_StringViewStartsWith(VST_StringViewFromString(string), start);
 }
 
-bool VST_StringViewStartsWithStr(struct VST_StringView view, char *start) {
+bool VST_StringViewStartsWithStr(struct VST_StringView view, const char *const start) {
   return VST_StringViewStartsWith(view, VST_StringViewFromStr(start));
 }
 
-bool VST_StringStartsWithStr(VST_String string, char *start) {
+bool VST_StringStartsWithStr(VST_String string, const char *const start) {
   return VST_StringViewStartsWithStr(VST_StringViewFromString(string), start);
 }
 
@@ -708,7 +720,7 @@ void VST_StringTrimWhitespaceRight(VST_String string) {
   while (true) {
     if (VST_StringIsEmpty(string))
       return;
-    char *strptr = VST_StringPtrGet(string);
+    const char *const strptr = VST_StringPtrGet(string);
     if (!isspace(strptr[string->size - 1]))
       return;
     VST_StringTrimRight(string, 1);
@@ -746,7 +758,7 @@ struct VST_StringView VST_StringViewFind(struct VST_StringView haystack,
 }
 
 struct VST_StringView VST_StringViewFindStr(struct VST_StringView haystack,
-                                            char *needle) {
+                                            const char *const needle) {
   return VST_StringViewFind(haystack, VST_StringViewFromStr(needle));
 }
 
@@ -755,7 +767,7 @@ struct VST_StringView VST_StringFind(VST_String haystack,
   return VST_StringViewFind(VST_StringViewFromString(haystack), needle);
 }
 
-struct VST_StringView VST_StringFindStr(VST_String haystack, char *needle) {
+struct VST_StringView VST_StringFindStr(VST_String haystack, const char *const needle) {
   return VST_StringViewFind(VST_StringViewFromString(haystack),
                             VST_StringViewFromStr(needle));
 }
@@ -774,7 +786,7 @@ struct VST_StringView VST_StringViewFromSubString(VST_String string,
   return VST_StringViewFromSub(VST_StringViewFromString(string), start, size);
 }
 
-struct VST_StringView VST_StringViewFromSubStr(char *str, size_t start,
+struct VST_StringView VST_StringViewFromSubStr(const char *const str, size_t start,
                                                size_t size) {
   return VST_StringViewFromSub(VST_StringViewFromStr(str), start, size);
 }
@@ -784,8 +796,8 @@ int VST_StringViewCompare(struct VST_StringView a, struct VST_StringView b) {
     return a.size - b.size;
   }
 
-  char *a_ptr = a.ptr;
-  char *b_ptr = b.ptr;
+  const char *const a_ptr = a.ptr;
+  const char *const b_ptr = b.ptr;
   for (usize i = 0; i < a.size; i++) {
     if (a_ptr[i] != b_ptr[i]) {
       return a_ptr[i] - b_ptr[i];
@@ -807,10 +819,10 @@ struct VST_StringView VST_StringViewFromString(VST_String string) {
   return result;
 }
 
-struct VST_StringView VST_StringViewFromStr(char *str) {
+struct VST_StringView VST_StringViewFromStr(const char *const str) {
   struct VST_StringView result = {0};
   result.offset = 0;
-  result.ptr = str;
+  result.ptr = (char*)str;
   result.size = iVST_StrLengthGet(str);
 
   return result;
@@ -821,7 +833,7 @@ bool VST_StringViewContains(struct VST_StringView haystack,
   return VST_StringViewEqual(VST_StringViewFind(haystack, needle), needle);
 }
 
-bool VST_StringViewContainsStr(struct VST_StringView haystack, char *needle) {
+bool VST_StringViewContainsStr(struct VST_StringView haystack, const char *const needle) {
   return VST_StringViewContains(haystack, VST_StringViewFromStr(needle));
 }
 
@@ -829,7 +841,7 @@ bool VST_StringContains(VST_String haystack, struct VST_StringView needle) {
   return VST_StringViewContains(VST_StringViewFromString(haystack), needle);
 }
 
-bool VST_StringContainsStr(VST_String haystack, char *str) {
+bool VST_StringContainsStr(VST_String haystack, const char *const str) {
   return VST_StringContains(haystack, VST_StringViewFromStr(str));
 }
 
@@ -842,7 +854,7 @@ VST_String VST_StringShiftBy(VST_String string, struct VST_StringView by) {
   return left;
 }
 
-VST_String VST_StringShiftByStr(VST_String string, char *by) {
+VST_String VST_StringShiftByStr(VST_String string, const char *const by) {
   return VST_StringShiftBy(string, VST_StringViewFromStr(by));
 }
 
@@ -872,7 +884,7 @@ struct VST_StringView VST_StringViewShiftBy(struct VST_StringView *view,
 }
 
 struct VST_StringView VST_StringViewShiftByStr(struct VST_StringView *view,
-                                               char *by) {
+                                               const char *const by) {
   return VST_StringViewShiftBy(view, VST_StringViewFromStr(by));
 }
 struct VST_StringView VST_StringViewShiftByString(struct VST_StringView *view,
@@ -937,7 +949,7 @@ VST_String VST_StringFromSubString(VST_String string, size_t start,
   return VST_StringFromSub(VST_StringViewFromString(string), start, size);
 }
 
-VST_String VST_StringFromSubStr(char *str, size_t start, size_t size) {
+VST_String VST_StringFromSubStr(const char *const str, size_t start, size_t size) {
   return VST_StringFromSub(VST_StringViewFromStr(str), start, size);
 }
 
@@ -970,7 +982,7 @@ void VST_StringViewFindAll(struct VST_StringView haystack,
 
 void VST_StringFindAll(VST_String haystack, struct VST_StringView needle,
                        struct VST_StringView *views) {
-  return VST_StringViewFindAll(VST_StringViewFromString(haystack), needle,
+  VST_StringViewFindAll(VST_StringViewFromString(haystack), needle,
                                views);
 }
 
@@ -1130,6 +1142,10 @@ void VST_AllocatorSet(VMEM_Allocator allocator) {
 
 VMEM_Allocator VST_AllocatorGet() {
   return StructureAllocator;
+}
+
+usize VST_StringLength(VST_String string) {
+  return string->size;
 }  
 
 #endif

@@ -24,7 +24,7 @@ typedef struct {
 } VShape;
 
 typedef struct {
-
+  usize id;
 } VManifold;
 
 VShape VSHAPE_SphereCreate(float center[3], float radius);

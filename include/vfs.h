@@ -13,7 +13,7 @@ void iVFS_NodesDestroy(VFS_Node first, ...);
 VFS_Node VFS_NodeFromPath(struct VST_StringView path);
 VST_String VFS_NodeStringGet(VFS_Node file);
 
-#endif
+
 
 #ifdef VLIB_IMPLEMENTATION
 #include "vmem.h"
@@ -85,7 +85,7 @@ void iVFS_NodeDestroy(VFS_Node node) {
     break;
   }
 
-  VST_StringsDestroy(header->path);
+  VST_StringsDestroy(header->path, (VST_String) -1);
   free(node);
 }
 
@@ -94,7 +94,7 @@ void iVFS_NodesDestroy(VFS_Node first, ...) {
   va_start(files, first);
   VFS_Node node = first;
   while (node != (VFS_Node)-1) {
-    VLOG_Wait("Destroying node %p", node);
+    VLOG_Wait("Destroying node %p", (void*)node);
     iVFS_NodeDestroy(node);
     VLOG_Ok("Node destroyed");
     node = va_arg(files, VFS_Node);
@@ -102,4 +102,5 @@ void iVFS_NodesDestroy(VFS_Node first, ...) {
   va_end(files);
 }
 
+#endif
 #endif

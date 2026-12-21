@@ -84,7 +84,7 @@ struct VMEM_Allocator *VMEM_AllocatorCreateEx(usize block_size, usize flags) {
 void *iVMEM_AlignAddress(void *ptr) {
   return (char *)((u64)((char *)ptr + (iVMEM_ALIGNMENT - 1)) &
                   ~(iVMEM_ALIGNMENT - 1));
-};
+}
 
 void *iVMEM_AllocatorAllocate(struct VMEM_Allocator *allocator, usize size) {
   struct VMEM_AllocatorBlock *block_last =
@@ -144,7 +144,7 @@ void *VMEM_Reallocate(void *buffer, usize old_size, usize size,
 }
 
 void VMEM_AllocatorDebug(FILE *file, struct VMEM_Allocator *allocator) {
-  fprintf(file, "Allocator at %p:\n", allocator);
+  fprintf(file, "Allocator at %p:\n", (void*)allocator);
   for (usize i = 0; i < allocator->block_count; i++) {
     void *block_start = allocator->blocks[i].data;
     usize pointer = allocator->blocks[i].pointer;

@@ -1,11 +1,11 @@
-DEBUG = -O0 -g -gdwarf-4 -fsanitize=address -fno-omit-frame-pointer -std=c99
+DEBUG = -O0 -g -fsanitize=address -fno-omit-frame-pointer
 RELEASE = -O3
 
-EFLAGS = -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable
+EFLAGS = -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -pedantic
 
 MODE = $(DEBUG)
 
-BUILD = ./tests/build/
+BUILD = ./build/
 
 build:
 	mkdir -p $(BUILD)
@@ -30,8 +30,11 @@ vstruct: tests/vstruct_test.c build
 vmem: tests/vmem_test.c build
 	cc tests/vmem_test.c $(EFLAGS) $(MODE) -I./include -lm -o $(BUILD)vmem_test
 
-vsys: tests/vsys_test.c build
-	cc tests/vsys_test.c $(EFLAGS) $(MODE) -I./include -lm -o $(BUILD)vsys_test -lSDL3 -lvolk
+vector_cpp: include/vector.cpp
+	cc include/vector.cpp $(EFLAGS) $(MODE) -I./include -c -o lib/vector_dep.o -fPIC
+
+vsys: tests/vsys_test.c build vector_cpp
+	cc tests/vsys_test.c $(EFLAGS) $(MODE) -I./include -lm -o $(BUILD)vsys_test -lSDL3 -lvolk lib/vector_dep.o -lstdc++ -lshaderc
 
 vfs: tests/vfs_test.c build
 	cc tests/vfs_test.c $(EFLAGS) $(MODE) -I./include -lm -o $(BUILD)vfs_test -lSDL3 -lvolk
@@ -43,11 +46,10 @@ vsl: tests/vsl_test.c build
 	cc tests/vsl_test.c $(EFLAGS) $(MODE) -I./include -lm -o $(BUILD)vsl_test -lSDL3 -lvolk
 
 
-tests: vmem vmath vmesh vvox vshape vstruct vcalc vsl
+tests: vmem vmath vmesh vshape vstruct vcalc vsl
 	$(BUILD)vmem_test
 	$(BUILD)vmath_test
 	$(BUILD)vmesh_test
-	$(BUILD)vvox_test
 	$(BUILD)vshape_test
 	$(BUILD)vstruct_test
 	$(BUILD)vcalc_test

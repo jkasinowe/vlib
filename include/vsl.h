@@ -155,7 +155,7 @@ void iVSL_JSONObjectBegin(struct VST_StringView name) {
     iVSL_EnsureNext(":");
     VST_ListPush(client.objectNameStack, VST_StringFromStringView(name));    
   }
-};
+}
 
 
 void iVSL_XMLObjectBegin(struct VST_StringView name) {

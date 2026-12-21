@@ -14,4 +14,4 @@ int main() {
   VMEM_AllocatorDestroy(allocator);
   printf("\tOK\n");
   return 0;
-};  
+}

@@ -74,7 +74,7 @@ void iVVOX_FaceProbesDestroy(FaceProbes* probes) {
     free(probes->probes);
 }
 
-u32 iVVOX_DepthToVoxel(f32 depth, f32 min, [[maybe_unused]] f32 max, f32 voxel_size) {
+u32 iVVOX_DepthToVoxel(f32 depth, f32 min, f32 max, f32 voxel_size) {
   u32 value = floorf((depth - min) / voxel_size);  
     return value;
 }

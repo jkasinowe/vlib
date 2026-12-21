@@ -125,7 +125,7 @@ void VCALC_MatrixPrint(FILE *file, VCALC_Matrix matrix, bool multiline) {
   }
 
   fprintf(file, "}");
-};
+}
 
 VCALC_Matrix iVCALC_MatrixCreate(struct VCALC_MatrixPosition size, f64 value) {
   usize length = 1;
@@ -304,7 +304,7 @@ VCALC_Matrix VCALC_MatrixTransposed(VCALC_Matrix matrix) {
 
 VCALC_Matrix VCALC_MatrixFromNumber(double number) {
   VCALC_Matrix matrix = VCALC_MatrixSquareCreate(1);
-  VCALC_MatrixValueSet(matrix, number);
+  VCALC_MatrixValueSet(matrix, number, 0);
   return matrix;
 }
 

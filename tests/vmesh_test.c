@@ -37,7 +37,7 @@ int main() {
 
   printf("\tOK\n");
 
-  VFS_NodesDestroy(file);
+  VFS_NodesDestroy(file, (VFS_Node)-1);
 
   VMESH_MeshDefaultDestroy(mesh);
   return 0;

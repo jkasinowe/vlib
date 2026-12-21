@@ -20,8 +20,8 @@ struct VMESH_Vertex {
 };
 
 struct VMESH_Mesh {
-  struct VMESH_Vertex *vertices;
-  u32 *indices;
+  struct VMESH_Vertex *vertexList;
+  u32 *indexList;
 };
 
 struct VMESH_Mesh VMESH_MeshFromObjNode(VFS_Node node,
@@ -260,6 +260,8 @@ Index *iVMESH_ParseObjIndices(struct VST_StringView source, float **positions,
   return indices;
 }
 
+// TODO: there's something wrong with index counting
+// probably gotta start from 1 instead of 0
 u32 iVMESH_TableFind(Index *table, Index *index, u32 face_count) {
   for (usize i = 0; i < face_count * 3; i++) {
     if (table[i].normal == 0xFCFCFCFC && table[i].pos == 0xFCFCFCFC &&
@@ -287,7 +289,7 @@ struct VMESH_Mesh VMESH_MeshFromObjNode(VFS_Node node,
   VST_String source = VFS_NodeStringGet(node);
   struct VMESH_Mesh mesh =
       VMESH_MeshFromObjSource(VST_StringViewFromString(source), allocator);
-  VST_StringsDestroy(source);
+  VST_StringsDestroy(source, (VST_String)-1);
   return mesh;
 }
 
@@ -310,11 +312,13 @@ struct VMESH_Mesh VMESH_MeshFromObjSource(struct VST_StringView source,
   VST_ListPreallocate(lookup_table, face_count * 3 * sizeof(Index));
   memset(lookup_table, 0xFC, face_count * 3 * sizeof(Index));
   u32 *mesh_indices = NULL;
-  VST_ListPreallocate(mesh_indices, face_count * 3 * sizeof(u32));  
+  VST_ListPreallocate(mesh_indices, face_count * 3 * sizeof(u32));
   memset(mesh_indices, 0xFC, face_count * 3 * sizeof(u32));
 
   for (size_t i = 0; i < face_count * 3; i++) {
-    mesh_indices[i] = iVMESH_TableFind(lookup_table, indices + i, face_count);
+    VST_ListPush(mesh_indices,
+                 iVMESH_TableFind(lookup_table, indices + i, face_count));
+    if (mesh_indices[i] == 0);
     // real indices map from indices triplets to just vertices
   }
 
@@ -348,8 +352,11 @@ struct VMESH_Mesh VMESH_MeshFromObjSource(struct VST_StringView source,
   }
   VLOG_Ok("Vertices recalculated");
 
-  mesh.vertices = vertices;
-  mesh.indices = mesh_indices;
+  mesh.vertexList = vertices;
+  mesh.indexList = mesh_indices;
+  VLOG_Info("%zu vertices", VST_ListLength(mesh.vertexList));
+  VLOG_Info("%zu indices",
+            VST_ListLength(mesh.indexList));  
 
   VLOG_Wait("Tidying up");
   fflush(stdout);
@@ -367,8 +374,8 @@ struct VMESH_Mesh VMESH_MeshFromObjSource(struct VST_StringView source,
 }
 
 void VMESH_MeshDefaultDestroy(struct VMESH_Mesh mesh) {
-  VST_ListFree(mesh.indices);
-  VST_ListFree(mesh.vertices);
+  VST_ListFree(mesh.indexList);
+  VST_ListFree(mesh.vertexList);
 }
 
 #endif

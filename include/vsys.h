@@ -185,7 +185,7 @@ void VSYS_VulkanInstanceSurfaceDestroy(void *vulkan_instance,
 
 
 
-#endif
+
 #ifdef VLIB_IMPLEMENTATION
 
 #include <SDL3/SDL.h>
@@ -202,7 +202,6 @@ struct VSYS_Mouse {
   f32 position[2];
   f32 delta[2];
 };
-
 
 struct VSYS_Window {
   SDL_Window *sdlWindow;
@@ -428,4 +427,4 @@ void VSYS_WindowMouseDeltaGet(struct VSYS_Window *window, f32 mouse_delta[2]) {
 
 
 #endif
-
+#endif
